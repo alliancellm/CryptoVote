@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CryptoVote — Yönetici Girişi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ── Design Tokens (Material You) ──────────────────────────── */
+    :root {
+      --md-primary:        #1a73e8;
+      --md-primary-light:  #e8f0fe;
+      --md-primary-dark:   #1557b0;
+      --md-on-primary:     #ffffff;
+      --md-surface:        #ffffff;
+      --md-surface-dim:    #f8f9fa;
+      --md-surface-variant:#e8eaed;
+      --md-background:     #f1f3f4;
+      --md-on-surface:     #202124;
+      --md-on-surface-var: #5f6368;
+      --md-outline:        #dadce0;
+      --md-outline-var:    #c5c9cc;
+      --md-success:        #137333;
+      --md-success-light:  #e6f4ea;
+      --md-error:          #d93025;
+      --md-error-light:    #fce8e6;
+      --md-warning:        #f9ab00;
+      --md-warning-light:  #fef3e2;
+
+      --el-0: none;
+      --el-1: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08);
+      --el-2: 0 2px 6px rgba(0,0,0,0.10), 0 1px 4px rgba(0,0,0,0.08);
+      --el-3: 0 4px 12px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.08);
+      --el-4: 0 8px 24px rgba(0,0,0,0.10), 0 4px 8px rgba(0,0,0,0.08);
+
+      --radius-sm:  8px;
+      --radius-md:  12px;
+      --radius-lg:  16px;
+      --radius-xl:  20px;
+      --radius-full:9999px;
+
+      --font-display: 'Nunito', sans-serif;
+      --font-mono:    'DM Mono', monospace;
+      --ease-std:     cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-display);
+      background: var(--md-background);
+      color: var(--md-on-surface);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    /* ── Subtle background pattern ──────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(26,115,232,0.04) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(26,115,232,0.03) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Login wrapper ──────────────────────────────────────────── */
+    .login-wrap {
+      position: relative; z-index: 1;
+      width: 100%; max-width: 420px;
+      animation: pageIn 0.5s var(--ease-std) both;
+    }
+    @keyframes pageIn {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    /* ── Header ─────────────────────────────────────────────────── */
+    .login-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .logo-lockup {
+      display: inline-flex;
+      align-items: center; justify-content: center;
+      width: 64px; height: 64px;
+      background: var(--md-primary);
+      border-radius: var(--radius-xl);
+      margin-bottom: 18px;
+      box-shadow: var(--el-3);
+      transition: box-shadow 0.3s var(--ease-std);
+    }
+    .logo-lockup svg {
+      width: 32px; height: 32px;
+      fill: var(--md-on-primary);
+    }
+
+    .login-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--md-on-surface);
+      letter-spacing: -0.01em;
+      margin-bottom: 4px;
+    }
+    .login-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--md-on-surface-var);
+      letter-spacing: 0.06em;
+    }
+
+    /* ── Card ───────────────────────────────────────────────────── */
+    .login-card {
+      background: var(--md-surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--el-2);
+      padding: 32px 28px;
+      transition: box-shadow 0.3s var(--ease-std);
+    }
+
+    /* ── Access badge ───────────────────────────────────────────── */
+    .access-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--md-error-light);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      margin-bottom: 26px;
+    }
+    .badge-pulse {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--md-error);
+      flex-shrink: 0;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: 0.4; transform: scale(0.85); }
+    }
+    .badge-text {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--md-error);
+      letter-spacing: 0.08em;
+    }
+
+    /* ── Floating label field ───────────────────────────────────── */
+    .field-group {
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    .field-input {
+      width: 100%;
+      height: 56px;
+      padding: 20px 48px 6px 16px;
+      background: var(--md-surface);
+      border: 1.5px solid var(--md-outline);
+      border-radius: var(--radius-md);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--md-on-surface);
+      outline: none;
+      transition: border-color 0.2s var(--ease-std), box-shadow 0.2s var(--ease-std);
+      letter-spacing: 0.04em;
+    }
+    .field-input::placeholder { color: transparent; }
+
+    .field-label {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--md-on-surface-var);
+      pointer-events: none;
+      transition: all 0.2s var(--ease-std);
+      transform-origin: left center;
+    }
+
+    /* Float label up when focused or filled */
+    .field-input:focus + .field-label,
+    .field-input:not(:placeholder-shown) + .field-label {
+      top: 10px;
+      transform: translateY(0) scale(0.75);
+      color: var(--md-primary);
+      font-size: 15px;
+    }
+
+    .field-input:focus {
+      border-color: var(--md-primary);
+      box-shadow: 0 0 0 3px var(--md-primary-light);
+    }
+
+    .field-input.has-error {
+      border-color: var(--md-error);
+      box-shadow: 0 0 0 3px var(--md-error-light);
+    }
+    .field-input.has-error + .field-label {
+      color: var(--md-error);
+    }
+
+    /* Eye toggle */
+    .eye-btn {
+      position: absolute;
+      right: 12px; top: 50%;
+      transform: translateY(-50%);
+      background: none; border: none;
+      cursor: pointer;
+      color: var(--md-on-surface-var);
+      padding: 6px;
+      border-radius: var(--radius-full);
+      display: flex; align-items: center; justify-content: center;
+      transition: color 0.2s var(--ease-std), background 0.2s var(--ease-std);
+    }
+    .eye-btn:hover {
+      color: var(--md-on-surface);
+      background: var(--md-surface-variant);
+    }
+    .eye-btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+    /* ── Error message ──────────────────────────────────────────── */
+    .error-strip {
+      display: none;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--md-error-light);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      animation: stripIn 0.25s var(--ease-std);
+    }
+    .error-strip.show { display: flex; }
+    @keyframes stripIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: none; }
+    }
+    .error-icon {
+      width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px;
+      fill: var(--md-error);
+    }
+    .error-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--md-error);
+      line-height: 1.4;
+    }
+
+    /* ── Success strip ──────────────────────────────────────────── */
+    .success-strip {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: var(--md-success-light);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      animation: stripIn 0.25s var(--ease-std);
+    }
+    .success-strip.show { display: flex; }
+    .success-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--md-success);
+    }
+
+    /* ── Submit button ──────────────────────────────────────────── */
+    .btn-submit {
+      width: 100%;
+      height: 52px;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      border: none;
+      border-radius: var(--radius-md);
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: background 0.2s var(--ease-std), box-shadow 0.2s var(--ease-std), transform 0.15s var(--ease-std);
+      box-shadow: var(--el-1);
+      outline: none;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-submit:hover:not(:disabled) {
+      background: var(--md-primary-dark);
+      box-shadow: var(--el-3);
+    }
+    .btn-submit:active:not(:disabled) {
+      transform: scale(0.98);
+      box-shadow: var(--el-1);
+    }
+    .btn-submit:focus-visible {
+      outline: 3px solid var(--md-primary-light);
+      outline-offset: 2px;
+    }
+    .btn-submit:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2.5px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .btn-submit.loading .spinner { display: block; }
+    .btn-submit.loading .btn-label { opacity: 0.7; }
+
+    /* ── Attempts counter ───────────────────────────────────────── */
+    .attempts-row {
+      margin-top: 12px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--md-on-surface-var);
+      min-height: 18px;
+      transition: color 0.3s;
+    }
+    .attempts-row.warn { color: var(--md-warning); }
+    .attempts-row.danger { color: var(--md-error); font-weight: 500; }
+
+    /* ── Footer ─────────────────────────────────────────────────── */
+    .login-footer {
+      text-align: center;
+      margin-top: 22px;
+    }
+    .footer-text {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--md-on-surface-var);
+      letter-spacing: 0.06em;
+      opacity: 0.7;
+    }
+    .footer-text strong { color: var(--md-primary); font-weight: 500; }
+
+    /* ── Shake ──────────────────────────────────────────────────── */
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%      { transform: translateX(-7px); }
+      40%      { transform: translateX(7px); }
+      60%      { transform: translateX(-4px); }
+      80%      { transform: translateX(4px); }
+    }
+    .shake { animation: shake 0.38s var(--ease-std); }
+  </style>
+</head>
+<body>
+
+  <div class="login-wrap">
+    <!-- Header -->
+    <div class="login-header">
+      <div class="logo-lockup">
+        <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 4l6 2.67V11c0 3.65-2.45 7.05-6 8.15-3.55-1.1-6-4.5-6-8.15V7.67L12 5zm-1 5v2H9v2h2v2h2v-2h2v-2h-2V10h-2z"/></svg>
+      </div>
+      <div class="login-title">Yönetici Girişi</div>
+      <div class="login-sub">CryptoVote · Admin Console v2.0</div>
+    </div>
+
+    <!-- Card -->
+    <div class="login-card" id="login-card">
+
+      <!-- Access badge -->
+      <div class="access-badge">
+        <div class="badge-pulse"></div>
+        <span class="badge-text">KISITLI ERİŞİM · YETKİSİZ GİRİŞ YASAKTIR</span>
+      </div>
+
+      <!-- Password field (floating label) -->
+      <div class="field-group" id="pw-group">
+        <input
+          class="field-input"
+          type="password"
+          id="password"
+          placeholder=" "
+          autocomplete="current-password"
+          onkeydown="if(event.key==='Enter') doLogin()"
+        />
+        <label class="field-label" for="password">Yönetici Şifresi</label>
+        <button class="eye-btn" type="button" onclick="toggleEye()" tabindex="-1" aria-label="Şifreyi göster/gizle">
+          <svg id="eye-icon" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+        </button>
+      </div>
+
+      <!-- Error strip -->
+      <div class="error-strip" id="error-strip">
+        <svg class="error-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+        <span class="error-text" id="error-msg">Hatalı şifre!</span>
+      </div>
+
+      <!-- Success strip -->
+      <div class="success-strip" id="success-strip">
+        <svg style="width:18px;height:18px;fill:var(--md-success);flex-shrink:0;" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+        <span class="success-text">Giriş başarılı! Yönlendiriliyorsunuz…</span>
+      </div>
+
+      <!-- Submit -->
+      <button class="btn-submit" id="submit-btn" onclick="doLogin()">
+        <div class="spinner" id="spinner"></div>
+        <span class="btn-label" id="btn-label">Giriş Yap</span>
+      </button>
+
+      <!-- Attempts -->
+      <div class="attempts-row" id="attempts-row"></div>
+    </div>
+
+    <!-- Footer -->
+    <div class="login-footer">
+      <div class="footer-text">
+        Tüm giriş denemeleri kayıt altına alınır · <strong>HMAC-SHA256</strong> oturum imzalama
+      </div>
+    </div>
+  </div>
+
+<script>
+  let failCount = 0;
+  let locked    = false;
+  let eyeVisible = false;
+
+  /* Eye toggle */
+  function toggleEye() {
+    const inp  = document.getElementById('password');
+    const icon = document.getElementById('eye-icon');
+    eyeVisible = !eyeVisible;
+    inp.type = eyeVisible ? 'text' : 'password';
+    icon.innerHTML = eyeVisible
+      ? '<path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92C21.08 15.57 22.2 13.9 23 12c-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2z"/>'
+      : '<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>';
+  }
+
+  /* Loading state */
+  function setLoading(on) {
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = on;
+    btn.classList.toggle('loading', on);
+    document.getElementById('spinner').style.display = on ? 'block' : 'none';
+    document.getElementById('btn-label').textContent  = on ? 'Doğrulanıyor…' : 'Giriş Yap';
+  }
+
+  /* Error display */
+  function showError(msg) {
+    document.getElementById('error-strip').classList.add('show');
+    document.getElementById('success-strip').classList.remove('show');
+    document.getElementById('error-msg').textContent = msg;
+    document.getElementById('password').classList.add('has-error');
+  }
+  function showSuccess() {
+    document.getElementById('success-strip').classList.add('show');
+    document.getElementById('error-strip').classList.remove('show');
+    document.getElementById('password').classList.remove('has-error');
+  }
+  function clearMessages() {
+    document.getElementById('error-strip').classList.remove('show');
+    document.getElementById('success-strip').classList.remove('show');
+    document.getElementById('password').classList.remove('has-error');
+  }
+
+  /* Shake card */
+  function shakeCard() {
+    const c = document.getElementById('login-card');
+    c.classList.remove('shake');
+    void c.offsetWidth;
+    c.classList.add('shake');
+  }
+
+  /* Attempt counter */
+  function updateAttempts() {
+    const el = document.getElementById('attempts-row');
+    el.className = 'attempts-row';
+    if (!failCount) { el.textContent = ''; return; }
+    const left = 5 - failCount;
+    if (left <= 0) {
+      el.textContent = '⛔ Hesap kilitlendi. Lütfen yöneticiyle iletişime geçin.';
+      el.classList.add('danger');
+    } else {
+      el.textContent = `⚠ ${failCount} başarısız deneme · ${left} hak kaldı`;
+      el.classList.add(left <= 2 ? 'danger' : 'warn');
+    }
+  }
+
+  /* Login */
+  async function doLogin() {
+    if (locked) return;
+    const pw = document.getElementById('password').value;
+    if (!pw) {
+      showError('Şifre alanı boş bırakılamaz.');
+      shakeCard();
+      document.getElementById('password').focus();
+      return;
+    }
+
+    clearMessages();
+    setLoading(true);
+
+    try {
+      const res  = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ password: pw })
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok) {
+        showSuccess();
+        failCount = 0;
+        updateAttempts();
+        setTimeout(() => { window.location.href = '/admin'; }, 900);
+      } else {
+        failCount++;
+        updateAttempts();
+        if (res.status === 429 || failCount >= 5) {
+          locked = true;
+          showError('Çok fazla başarısız giriş. Hesap geçici olarak kilitlendi.');
+          document.getElementById('submit-btn').disabled = true;
+        } else if (res.status === 401) {
+          showError(data.message || 'Hatalı şifre. Lütfen tekrar deneyin.');
+        } else {
+          showError('Sunucu hatası. Lütfen daha sonra tekrar deneyin.');
+        }
+        shakeCard();
+        document.getElementById('password').value = '';
+        document.getElementById('password').focus();
+      }
+    } catch (err) {
+      showError('Bağlantı hatası: ' + err.message);
+      shakeCard();
+    } finally {
+      if (!locked) setLoading(false);
+    }
+  }
+
+  window.addEventListener('load', () => document.getElementById('password').focus());
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "name": "cryptovote",
+  "version": "2.0.0",
+  "description": "Tamper-evident electronic voting system — RSA-4096 + SHA-256 Hash Chain + AES-256-GCM",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "generate-keys": "node scripts/generateKeys.js",
+    "verify-chain": "node scripts/verifyChain.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.3.2",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "morgan": "^1.10.1",
+    "sqlite3": "^6.0.1"
+  },
+  "license": "MIT"
+}

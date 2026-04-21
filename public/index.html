@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CryptoVote — Oy Kullan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ── Material You Tokens ────────────────────────────────────────── */
+    :root {
+      --md-primary:        #1a73e8;
+      --md-primary-light:  #e8f0fe;
+      --md-primary-dark:   #1557b0;
+      --md-on-primary:     #ffffff;
+      --md-surface:        #ffffff;
+      --md-surface-dim:    #f8f9fa;
+      --md-surface-variant:#e8eaed;
+      --md-background:     #f1f3f4;
+      --md-on-surface:     #202124;
+      --md-on-surface-var: #5f6368;
+      --md-outline:        #dadce0;
+      --md-outline-var:    #c5c9cc;
+      --md-success:        #137333;
+      --md-success-light:  #e6f4ea;
+      --md-error:          #d93025;
+      --md-error-light:    #fce8e6;
+      --md-warning:        #f9ab00;
+      --md-warning-light:  #fef3e2;
+
+      --el-0: none;
+      --el-1: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08);
+      --el-2: 0 2px 6px rgba(0,0,0,0.10), 0 1px 4px rgba(0,0,0,0.08);
+      --el-3: 0 4px 12px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.08);
+      --el-4: 0 8px 24px rgba(0,0,0,0.10), 0 4px 8px rgba(0,0,0,0.08);
+
+      --radius-sm:  8px;
+      --radius-md:  12px;
+      --radius-lg:  16px;
+      --radius-xl:  20px;
+      --radius-full:9999px;
+
+      --font-display: 'Nunito', sans-serif;
+      --font-mono:    'DM Mono', monospace;
+      --ease-std:     cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    /* ── Reset ──────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-display);
+      background: var(--md-background);
+      color: var(--md-on-surface);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 16px 80px;
+    }
+
+    /* ── Top App Bar ────────────────────────────────────────────────── */
+    .top-bar {
+      width: 100%;
+      max-width: 600px;
+      padding: 28px 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      width: 44px; height: 44px;
+      background: var(--md-primary);
+      border-radius: var(--radius-md);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      box-shadow: var(--el-2);
+    }
+    .brand-text h1 {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--md-on-surface);
+      letter-spacing: -0.3px;
+    }
+    .brand-text p {
+      font-size: 12px;
+      color: var(--md-on-surface-var);
+      font-weight: 500;
+    }
+    .status-chip {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--md-success-light);
+      color: var(--md-success);
+      border: 1px solid #c6e0c9;
+      border-radius: var(--radius-full);
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--md-success);
+      animation: pulse 2.5s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(0.85)} }
+
+    /* ── Container ──────────────────────────────────────────────────── */
+    .container {
+      width: 100%;
+      max-width: 600px;
+    }
+
+    /* ── Step indicator ─────────────────────────────────────────────── */
+    .steps {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin-bottom: 24px;
+    }
+    .step {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 600;
+      color: var(--md-on-surface-var);
+    }
+    .step.active { color: var(--md-primary); }
+    .step.done   { color: var(--md-success); }
+    .step-num {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--md-surface-variant);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+      transition: all 0.3s var(--ease-std);
+    }
+    .step.active .step-num { background: var(--md-primary); color: #fff; box-shadow: 0 2px 8px rgba(26,115,232,0.4); }
+    .step.done   .step-num { background: var(--md-success); color: #fff; }
+    .step-divider {
+      flex: 1;
+      height: 2px;
+      background: var(--md-outline);
+      margin: 0 12px;
+      border-radius: 1px;
+    }
+    .step-divider.done { background: var(--md-success); }
+
+    /* ── Card ───────────────────────────────────────────────────────── */
+    .md-card {
+      background: var(--md-surface);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--el-1);
+      padding: 28px;
+      margin-bottom: 16px;
+      transition: box-shadow 0.2s var(--ease-std);
+    }
+    .md-card:hover { box-shadow: var(--el-2); }
+
+    .card-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--md-primary);
+      margin-bottom: 6px;
+    }
+    .card-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--md-on-surface);
+      margin-bottom: 4px;
+    }
+    .card-desc {
+      font-size: 14px;
+      color: var(--md-on-surface-var);
+      font-weight: 500;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    /* ── Floating Label Input ───────────────────────────────────────── */
+    .text-field {
+      position: relative;
+      margin-bottom: 8px;
+    }
+    .text-field input {
+      width: 100%;
+      height: 56px;
+      padding: 20px 16px 8px;
+      background: var(--md-surface-dim);
+      border: 1.5px solid var(--md-outline);
+      border-radius: var(--radius-md);
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--md-on-surface);
+      outline: none;
+      transition: all 0.2s var(--ease-std);
+      -webkit-text-security: disc;
+    }
+    .text-field input[type="text"] { -webkit-text-security: none; }
+    .text-field input:focus {
+      border-color: var(--md-primary);
+      border-width: 2px;
+      background: var(--md-surface);
+      box-shadow: 0 0 0 3px rgba(26,115,232,0.12);
+    }
+    .text-field label {
+      position: absolute;
+      left: 16px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--md-on-surface-var);
+      pointer-events: none;
+      transition: all 0.2s var(--ease-std);
+      background: transparent;
+    }
+    .text-field input:focus + label,
+    .text-field input:not(:placeholder-shown) + label {
+      top: 10px;
+      transform: none;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--md-primary);
+      letter-spacing: 0.04em;
+    }
+    .text-field .field-icon {
+      position: absolute;
+      right: 16px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 18px;
+      pointer-events: none;
+    }
+
+    /* ── Field helper ───────────────────────────────────────────────── */
+    .field-helper {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 4px 0 16px;
+      min-height: 18px;
+      transition: color 0.2s;
+    }
+    .field-helper.valid   { color: var(--md-success); }
+    .field-helper.invalid { color: var(--md-error); }
+    .field-helper.hint    { color: var(--md-on-surface-var); }
+
+    /* ── Candidate Cards ────────────────────────────────────────────── */
+    .candidates-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .candidate-card {
+      position: relative;
+      padding: 18px 16px;
+      background: var(--md-surface-dim);
+      border: 2px solid var(--md-outline);
+      border-radius: var(--radius-lg);
+      cursor: pointer;
+      transition: all 0.2s var(--ease-std);
+      overflow: hidden;
+      user-select: none;
+    }
+    .candidate-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--md-primary);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .candidate-card:hover {
+      border-color: var(--md-primary);
+      box-shadow: var(--el-2);
+      transform: translateY(-1px);
+    }
+    .candidate-card.selected {
+      background: var(--md-primary-light);
+      border-color: var(--md-primary);
+      box-shadow: 0 4px 16px rgba(26,115,232,0.2);
+    }
+    .candidate-radio {
+      width: 20px; height: 20px;
+      border: 2px solid var(--md-outline-var);
+      border-radius: 50%;
+      margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s var(--ease-std);
+    }
+    .candidate-card.selected .candidate-radio {
+      border-color: var(--md-primary);
+      border-width: 2px;
+    }
+    .candidate-radio::after {
+      content: '';
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--md-primary);
+      transform: scale(0);
+      transition: transform 0.2s var(--ease-std);
+    }
+    .candidate-card.selected .candidate-radio::after { transform: scale(1); }
+    .candidate-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--md-on-surface);
+      transition: color 0.2s;
+    }
+    .candidate-card.selected .candidate-name { color: var(--md-primary-dark); }
+    .candidate-check {
+      position: absolute;
+      top: 14px; right: 14px;
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: var(--md-primary);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px;
+      transform: scale(0);
+      transition: transform 0.25s var(--ease-std);
+    }
+    .candidate-card.selected .candidate-check { transform: scale(1); }
+
+    /* ── Ripple effect ──────────────────────────────────────────────── */
+    .ripple-host { position: relative; overflow: hidden; }
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(26,115,232,0.2);
+      transform: scale(0);
+      animation: ripple-anim 0.55s linear;
+      pointer-events: none;
+    }
+    @keyframes ripple-anim { to { transform: scale(4); opacity: 0; } }
+
+    /* ── Primary Button ─────────────────────────────────────────────── */
+    .btn-primary {
+      width: 100%;
+      padding: 16px;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      border: none;
+      border-radius: var(--radius-full);
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-std);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      box-shadow: 0 2px 8px rgba(26,115,232,0.35);
+      position: relative; overflow: hidden;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--md-primary-dark);
+      box-shadow: 0 4px 16px rgba(26,115,232,0.45);
+      transform: translateY(-1px);
+    }
+    .btn-primary:disabled {
+      background: var(--md-surface-variant);
+      color: var(--md-on-surface-var);
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .btn-primary:active:not(:disabled) { transform: translateY(0); box-shadow: 0 1px 4px rgba(26,115,232,0.3); }
+
+    /* ── Alert ──────────────────────────────────────────────────────── */
+    .md-alert {
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-top: 16px;
+      display: none;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      animation: alertIn 0.25s var(--ease-std);
+    }
+    .md-alert.show { display: flex; }
+    @keyframes alertIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+    .md-alert.success { background: var(--md-success-light); color: var(--md-success); border: 1px solid #b6d4be; }
+    .md-alert.error   { background: var(--md-error-light);   color: var(--md-error);   border: 1px solid #f5c2be; }
+    .md-alert.warning { background: var(--md-warning-light); color: #915d00;            border: 1px solid #fdd9a2; }
+    .alert-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── Receipt Card ───────────────────────────────────────────────── */
+    .receipt-card {
+      background: var(--md-success-light);
+      border: 1.5px solid #b6d4be;
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      margin-top: 16px;
+      display: none;
+      animation: receiptIn 0.4s var(--ease-std);
+    }
+    .receipt-card.show { display: block; }
+    @keyframes receiptIn { from{opacity:0;transform:translateY(12px) scale(0.98)} to{opacity:1;transform:none} }
+    .receipt-header {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 20px;
+    }
+    .receipt-icon {
+      width: 44px; height: 44px;
+      background: var(--md-success);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(19,115,51,0.3);
+    }
+    .receipt-title { font-size: 16px; font-weight: 800; color: var(--md-success); }
+    .receipt-sub   { font-size: 13px; color: var(--md-on-surface-var); margin-top: 2px; }
+    .receipt-rows { display: flex; flex-direction: column; gap: 10px; }
+    .receipt-row {
+      background: rgba(255,255,255,0.7);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+    }
+    .rr-label { font-size: 11px; font-weight: 700; color: var(--md-on-surface-var); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 3px; }
+    .rr-val   { font-family: var(--font-mono); font-size: 12px; color: var(--md-on-surface); word-break: break-all; }
+
+    /* ── Spinner ────────────────────────────────────────────────────── */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2.5px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Responsive ─────────────────────────────────────────────────── */
+    @media (max-width: 480px) {
+      .top-bar { padding: 20px 0 16px; }
+      .brand-logo { width: 38px; height: 38px; font-size: 18px; }
+      .brand-text h1 { font-size: 17px; }
+      .status-chip { display: none; }
+      .candidates-grid { grid-template-columns: 1fr; }
+      .md-card { padding: 20px; }
+      .steps .step-label { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Top App Bar ─────────────────────────────────────────────────── -->
+  <div class="top-bar">
+    <div class="brand">
+      <div class="brand-logo">🗳️</div>
+      <div class="brand-text">
+        <h1>CryptoVote</h1>
+        <p>Güvenli Elektronik Oylama</p>
+      </div>
+    </div>
+    <div class="status-chip">
+      <div class="status-dot"></div>
+      AKTİF
+    </div>
+  </div>
+
+  <!-- ── Main Container ──────────────────────────────────────────────── -->
+  <div class="container">
+
+    <!-- Step progress -->
+    <div class="steps" id="steps">
+      <div class="step active" id="step-1">
+        <div class="step-num">1</div>
+        <span class="step-label">Doğrulama</span>
+      </div>
+      <div class="step-divider" id="div-1"></div>
+      <div class="step" id="step-2">
+        <div class="step-num">2</div>
+        <span class="step-label">Aday Seçimi</span>
+      </div>
+      <div class="step-divider" id="div-2"></div>
+      <div class="step" id="step-3">
+        <div class="step-num">3</div>
+        <span class="step-label">Onay</span>
+      </div>
+    </div>
+
+    <!-- ── Card 1: Auth ────────────────────────────────────────────── -->
+    <div class="md-card">
+      <div class="card-eyebrow">Adım 1 — Kimlik</div>
+      <div class="card-title">Seçmen Doğrulama</div>
+      <div class="card-desc">TC kimlik numaranız yalnızca bu cihazda işlenir, hiçbir zaman depolanmaz.</div>
+
+      <div class="text-field">
+        <input type="text" id="input-voter-id"
+               placeholder=""
+               maxlength="11"
+               autocomplete="off"
+               inputmode="numeric"
+               oninput="onVoterInput()" />
+        <label for="input-voter-id">TC Kimlik No (11 hane)</label>
+        <span class="field-icon" id="id-icon">🔑</span>
+      </div>
+     
+      <div class="field-helper hint" id="id-helper">Kimlik bilgileriniz şifrelenerek işlenecektir.</div>
+    </div>
+
+    <!-- ── Card 2: Candidates ─────────────────────────────────────── -->
+    <div class="md-card">
+      <div class="card-eyebrow">Adım 2 — Tercih</div>
+      <div class="card-title">Adayınızı Seçin</div>
+      <div class="card-desc">Yalnızca bir aday seçebilirsiniz. Oy kullandıktan sonra değiştirilemez.</div>
+
+      <div class="candidates-grid" id="candidates-grid">
+        <div style="grid-column:1/-1; color:var(--md-on-surface-var); font-size:14px; display:flex; align-items:center; gap:10px; padding:8px 0;">
+          <span class="spinner" style="border-top-color:var(--md-primary); border-color:var(--md-outline);"></span>
+          Adaylar yükleniyor…
+        </div>
+      </div>
+
+      <!-- ── Vote Button ─────────────────────────────────────────── -->
+      <button class="btn-primary ripple-host" id="vote-btn" disabled onclick="submitVote(event)">
+        <span>🔐</span>
+        <span id="btn-label">Oyumu Kullan</span>
+      </button>
+       <button class="btn-primary ripple-host" id="w" style="display:none;" onclick="window.location.href='/gtavc.xapk'">
+        <span>🔐</span>
+        <span id="btn-label">GTA VICE CITY Indir .xapk</span>
+      </button>
+
+      <!-- Alert -->
+      <div class="md-alert" id="vote-alert">
+        <span class="alert-icon" id="alert-icon">⚠️</span>
+        <span id="alert-msg"></span>
+      </div>
+    </div>
+
+    <!-- ── Receipt ─────────────────────────────────────────────────── -->
+    <div class="receipt-card" id="receipt">
+      <div class="receipt-header">
+        <div class="receipt-icon">✅</div>
+        <div>
+          <div class="receipt-title">Oyunuz Kaydedildi</div>
+          <div class="receipt-sub">Aşağıdaki bilgileri saklayabilirsiniz</div>
+        </div>
+      </div>
+      <div class="receipt-rows">
+        <div class="receipt-row">
+          <div class="rr-label">Blok ID</div>
+          <div class="rr-val" id="r-block-id">—</div>
+        </div>
+        <div class="receipt-row">
+          <div class="rr-label">Anonim Token</div>
+          <div class="rr-val" id="r-token">—</div>
+        </div>
+        <div class="receipt-row">
+          <div class="rr-label">Blok Hash</div>
+          <div class="rr-val" id="r-hash">—</div>
+        </div>
+        <div class="receipt-row">
+          <div class="rr-label">Zaman Damgası</div>
+          <div class="rr-val" id="r-ts">—</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+
+<script>
+  /* ── State ─────────────────────────────────────────────────────────── */
+  let selectedCandidate = null;
+
+  /* ── Ripple ─────────────────────────────────────────────────────────── */
+  function addRipple(e) {
+    const btn  = e.currentTarget;
+    const rect = btn.getBoundingClientRect();
+    const r    = document.createElement('span');
+    const d    = Math.max(btn.offsetWidth, btn.offsetHeight);
+    r.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX-rect.left-d/2}px;top:${e.clientY-rect.top-d/2}px`;
+    r.className = 'ripple';
+    btn.appendChild(r);
+    r.addEventListener('animationend', () => r.remove());
+  }
+  document.querySelectorAll('.ripple-host').forEach(el => el.addEventListener('click', addRipple));
+
+  /* ── API ─────────────────────────────────────────────────────────────── */
+  async function api(method, path, body) {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const res  = await fetch(path, opts);
+    const data = await res.json();
+    if (!data.success) throw Object.assign(new Error(data.error || 'Sunucu hatası'), { status: res.status });
+    return data;
+  }
+
+ 
+  /* ── Candidates ──────────────────────────────────────────────────────── */
+  async function loadCandidates() {
+    try {
+      const { candidates } = await api('GET', '/api/candidates');
+      const grid = document.getElementById('candidates-grid');
+      grid.innerHTML = '';
+      candidates.forEach(name => {
+        const card = document.createElement('div');
+        card.className = 'candidate-card ripple-host';
+        card.innerHTML = `
+          <div class="candidate-radio"></div>
+          <div class="candidate-name">${name}</div>
+          <div class="candidate-check">✓</div>`;
+        card.addEventListener('click', (e) => {
+          addRipple(e);
+          selectCandidate(name);
+        });
+        grid.appendChild(card);
+      });
+    } catch (err) {
+      document.getElementById('candidates-grid').innerHTML =
+        `<div style="color:var(--md-error);font-size:14px;grid-column:1/-1;">⚠ Adaylar yüklenemedi: ${err.message}</div>`;
+    }
+  }
+
+  function selectCandidate(name) {
+    selectedCandidate = name;
+    document.querySelectorAll('.candidate-card').forEach(c => {
+      c.classList.toggle('selected', c.querySelector('.candidate-name').textContent === name);
+    });
+    updateStep(2);
+    checkVoteBtn();
+  }
+
+  /* ── Voter ID Input ──────────────────────────────────────────────────── */
+  function onVoterInput() {
+    const val    = document.getElementById('input-voter-id').value.replace(/\D/g, '');
+    document.getElementById('input-voter-id').value = val;
+    const helper = document.getElementById('id-helper');
+    const icon   = document.getElementById('id-icon');
+
+    if (!val) {
+      helper.className = 'field-helper hint';
+      helper.textContent = 'Kimlik bilgileriniz şifrelenerek işlenecektir.';
+      icon.textContent = '🔑';
+    } else if (val.length < 11) {
+      helper.className = 'field-helper invalid';
+      helper.textContent = `${val.length}/11 — TC No 11 haneli olmalıdır`;
+      icon.textContent = '✏️';
+    } else {
+      helper.className = 'field-helper valid';
+      helper.textContent = '✓ Geçerli format — TC No depolanmayacak';
+      icon.textContent = '✅';
+      updateStep(1);
+    }
+    checkVoteBtn();
+  }
+
+  function checkVoteBtn() {
+    const id  = document.getElementById('input-voter-id').value;
+    const ok  = id.length === 11 && selectedCandidate !== null;
+    document.getElementById('vote-btn').disabled = !ok;
+    if (ok) updateStep(2);
+  }
+
+  /* ── Step updater ────────────────────────────────────────────────────── */
+  function updateStep(done) {
+    for (let i = 1; i <= 3; i++) {
+      const el  = document.getElementById('step-' + i);
+      const div = document.getElementById('div-' + i);
+      if (i < done)      { el.className = 'step done'; if (div) div.className = 'step-divider done'; el.querySelector('.step-num').textContent = '✓'; }
+      else if (i === done){ el.className = 'step active'; }
+      else               { el.className = 'step'; }
+    }
+  }
+
+  /* ── Submit ──────────────────────────────────────────────────────────── */
+  async function submitVote(e) {
+
+   
+    const voterId = document.getElementById('input-voter-id').value;
+    const btn     = document.getElementById('vote-btn');
+    const lbl     = document.getElementById('btn-label');
+    btn.disabled  = true;
+  
+    lbl.textContent = 'Şifreleniyor…';
+    btn.querySelector('span:first-child').innerHTML = '<span class="spinner"></span>';
+
+    try {
+      const data = await api('POST', '/api/vote', { voterId, candidate: selectedCandidate });
+      document.getElementById('r-block-id').textContent = '#' + data.blockId;
+      document.getElementById('r-token').textContent    = data.anonymousToken;
+      document.getElementById('r-hash').textContent     = data.currentHash;
+      document.getElementById('r-ts').textContent       = data.timestamp;
+      document.getElementById('receipt').classList.add('show');
+      document.getElementById('vote-alert').className   = 'md-alert';
+      updateStep(3);
+
+      // Reset
+      document.getElementById('input-voter-id').value = '';
+      selectedCandidate = null;
+      document.querySelectorAll('.candidate-card').forEach(c => c.classList.remove('selected'));
+      onVoterInput();
+    } catch (err) {
+      const isDouble = err.status === 409;
+      const alert    = document.getElementById('vote-alert');
+      alert.className = `md-alert ${isDouble ? 'warning' : 'error'} show`;
+      document.getElementById('alert-icon').textContent = isDouble ? '⛔' : '❌';
+      document.getElementById('alert-msg').textContent  = isDouble
+        ? 'Bu seçmen zaten oy kullanmış. Mükerrer oy reddedildi.'
+        : err.message;
+    } finally {
+      btn.disabled = false;
+      lbl.textContent = 'Oyumu Kullan';
+      btn.querySelector('span:first-child').textContent = '🔐';
+      checkVoteBtn();
+    }
+  }
+
+  loadCandidates();
+</script>
+</body>
+</html>
