@@ -55,8 +55,8 @@ A secure, blockchain-inspired electronic voting system implementing cryptographi
    ```
 
 2. Access the application:
-   * Voter Interface: `http://localhost:3000/index.html`
-   * Admin Panel: `http://localhost:3000/admin.html`
+   * Voter Interface: `http://localhost:3000/`
+   * Admin Panel: `http://localhost:3000/admin`
 
 3. Verify the chain integrity:
    ```bash
