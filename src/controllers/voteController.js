@@ -9,10 +9,10 @@ const { castVote } = require('../services/voteService');
 
 const postVote = async (req, res, next) => {
   try {
-    const { voterId, candidate } = req.body;
+    const { voterId, candidate } = req.body || {};
 
-    if (!voterId || typeof voterId !== 'string' || voterId.trim().length === 0)
-      return res.status(400).json({ success: false, error: 'voterId zorunludur.' });
+    if (!voterId || typeof voterId !== 'string' || !/^\d{11}$/.test(voterId.trim()))
+      return res.status(400).json({ success: false, error: 'Geçerli bir 11 haneli TC Kimlik No zorunludur.' });
 
     if (!candidate || typeof candidate !== 'string' || candidate.trim().length === 0)
       return res.status(400).json({ success: false, error: 'candidate zorunludur.' });

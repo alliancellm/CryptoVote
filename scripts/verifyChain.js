@@ -17,7 +17,7 @@
 
 require('dotenv').config({ path: require('path').resolve(__dirname, '..', '.env') });
 
-const { getAllBlocks } = require('../src/database/db');
+const { getAllBlocks, closeDb } = require('../src/database/db');
 const { verifyChain } = require('../src/crypto/cryptoUtils');
 
 console.log('\n🔍  CryptoVote — Hash Zinciri Bütünlük Doğrulayıcısı');
@@ -30,7 +30,7 @@ getAllBlocks()
 
     if (blocks.length === 0) {
       console.log('ℹ️   Henüz oy yok — zincir trivial olarak geçerli.\n');
-      process.exit(0);
+      return closeDb().finally(() => process.exit(0));
     }
 
     // ── Blok tablosunu yazdır ─────────────────────────────────────────────
@@ -47,9 +47,9 @@ getAllBlocks()
     for (const b of blocks) {
       console.log(
         String(b.id).padEnd(5) +
-        b.timestamp.padEnd(28) +
-        b.prev_hash.slice(0, 16).padEnd(20) +
-        b.current_hash.slice(0, 16)
+        String(b.timestamp || '').padEnd(28) +
+        String(b.prev_hash || '').slice(0, 16).padEnd(20) +
+        String(b.current_hash || '').slice(0, 16)
       );
     }
 
@@ -61,15 +61,15 @@ getAllBlocks()
     if (result.valid) {
       console.log(`✅  ZİNCİR SAĞLAM — ${result.details}`);
       console.log('\n    Tüm blok hash değerleri yeniden hesaplandı ve doğrulandı.\n');
-      process.exit(0);
+      return closeDb().finally(() => process.exit(0));
     } else {
       console.error(`❌  BÜTÜNLÜK İHLALİ — ${result.details}`);
       console.error('\n    ⚠️   VERİ TAHRİBATI VEYA SİLME TESPİT EDİLDİ!');
       console.error(`    Kırık Blok ID: ${result.brokenAt}\n`);
-      process.exit(1);
+      return closeDb().finally(() => process.exit(1));
     }
   })
   .catch((err) => {
     console.error('❌  Veritabanı okunamadı:', err.message);
-    process.exit(1);
+    closeDb().finally(() => process.exit(1));
   });

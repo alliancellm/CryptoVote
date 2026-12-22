@@ -138,7 +138,7 @@ const verifyChain = (blocks) => {
       return {
         valid    : false,
         brokenAt : b.id,
-        details  : `Blok #${b.id}: prev_hash uyuşmuyor — beklenen "${expectedPrev.slice(0, 16)}…", bulunan "${b.prev_hash.slice(0, 16)}…"`,
+        details  : `Blok #${b.id}: prev_hash uyuşmuyor — beklenen "${String(expectedPrev).slice(0, 16)}…", bulunan "${String(b.prev_hash || '').slice(0, 16)}…"`,
       };
     }
 

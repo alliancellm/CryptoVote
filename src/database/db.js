@@ -46,6 +46,7 @@ const getDb = () => {
   // Seri mod: aynı bağlantıdaki sorgular sırayla çalışır
   _db.serialize(() => {
     _db.run('PRAGMA journal_mode = WAL');
+    _db.run('PRAGMA busy_timeout = 5000');
     _db.run('PRAGMA foreign_keys = ON');
     _db.exec(`
       CREATE TABLE IF NOT EXISTS voters (
@@ -111,6 +112,46 @@ const dbAll = (sql, params = []) =>
     });
   });
 
+// ── Transaksiyon kuyruğu (tek bağlantıda eşzamanlı istekleri sıralar) ─────────
+let _txQueue = Promise.resolve();
+
+/**
+ * Verilen async fonksiyonu tek bir SQLite IMMEDIATE transaksiyonunda
+ * seri olarak çalıştırır. Eşzamanlı isteklerin birbirinin transaksiyonunu
+ * bozmasını engeller.
+ * @template T
+ * @param {() => Promise<T>} fn
+ * @returns {Promise<T>}
+ */
+const withTransaction = (fn) => {
+  const run = async () => {
+    await dbRun('BEGIN IMMEDIATE');
+    try {
+      const result = await fn();
+      await dbRun('COMMIT');
+      return result;
+    } catch (err) {
+      try { await dbRun('ROLLBACK'); } catch (_) { /* görmezden gel */ }
+      throw err;
+    }
+  };
+  const next = _txQueue.then(run, run);
+  _txQueue = next.catch(() => {});
+  return next;
+};
+
+/**
+ * Veritabanı bağlantısını temiz şekilde kapatır (CLI script ve testler için).
+ * @returns {Promise<void>}
+ */
+const closeDb = () =>
+  new Promise((resolve, reject) => {
+    if (!_db) return resolve();
+    const instance = _db;
+    _db = null;
+    instance.close((err) => (err ? reject(err) : resolve()));
+  });
+
 // ── Yardımcı sorgular ─────────────────────────────────────────────────────────
 
 /**
@@ -131,4 +172,8 @@ const getLastBlockHash = async () => {
 const getAllBlocks = () =>
   dbAll('SELECT * FROM votes ORDER BY id ASC');
 
-module.exports = { getDb, dbRun, dbGet, dbAll, getLastBlockHash, getAllBlocks };
+module.exports = {
+  getDb, dbRun, dbGet, dbAll,
+  withTransaction, closeDb,
+  getLastBlockHash, getAllBlocks,
+};

@@ -923,8 +923,8 @@
   /* ══════════════════════════════════════════════════════
    * STATE & CONFIG
    * ══════════════════════════════════════════════════════ */
-  let token       = localStorage.getItem('admin_token') || '';
   let currentSection = 'overview';
+  let lastAuditRaw   = false;
 
   /* ══════════════════════════════════════════════════════
    * CLOCK
@@ -941,16 +941,14 @@
    * ══════════════════════════════════════════════════════ */
   async function api(path, opts = {}) {
     const headers = { 'Content-Type': 'application/json' };
-    if (token) headers['Authorization'] = 'Bearer ' + token;
     const res = await fetch(path, { credentials: 'same-origin', headers, ...opts });
     if (res.status === 401 || res.status === 403) {
-      localStorage.removeItem('admin_token');
-      window.location.href = '/admin/login';
+      window.location.href = '/login';
       return;
     }
     if (!res.ok) {
       const d = await res.json().catch(() => ({}));
-      throw new Error(d.message || `HTTP ${res.status}`);
+      throw new Error(d.error || d.message || `HTTP ${res.status}`);
     }
     return res.json();
   }
@@ -981,7 +979,16 @@
   }
 
   function refreshCurrent() {
-    if (currentSection === 'overview') loadOverview();
+    if (currentSection === 'overview') {
+      loadOverview();
+    } else if (currentSection === 'results') {
+      loadResults(document.getElementById('btn-open-ballot'));
+    } else if (currentSection === 'integrity') {
+      loadIntegrity(document.getElementById('btn-verify'));
+    } else if (currentSection === 'audit') {
+      const btn = document.querySelector(`#section-audit button[onclick*="loadAudit(${lastAuditRaw}"]`);
+      if (btn) loadAudit(lastAuditRaw, btn);
+    }
   }
 
   /* ══════════════════════════════════════════════════════
@@ -1004,12 +1011,14 @@
     const tally  = d.tally || {};
     const sorted = Object.entries(tally).sort((a,b) => b[1]-a[1]);
 
+    const validVotes = blocks.filter(b => !b.decryptError && b.decryptedVote).length;
+
     /* KPIs */
     document.getElementById('ov-total').textContent  = total;
     document.getElementById('ov-blocks').textContent = blocks.length;
     document.getElementById('ov-chain').textContent  = intact ? '✓' : '✗';
     document.getElementById('ov-chain-sub').textContent = intact ? 'Zincir bütün' : 'Zincir kırılmış!';
-    document.getElementById('ov-valid').textContent  = total;
+    document.getElementById('ov-valid').textContent  = validVotes;
 
     const chainCard = document.getElementById('kpi-chain-card');
     chainCard.className = 'kpi-card ' + (intact ? 'success' : 'error');
@@ -1080,7 +1089,9 @@
     const total  = d.totalVotes || 0;
     const tally  = d.tally || {};
     const sorted = Object.entries(tally).sort((a,b) => b[1]-a[1]);
-    const winner = sorted[0];
+    const hasVotes = total > 0 && sorted.length > 0 && sorted[0][1] > 0;
+    const isTie    = hasVotes && sorted.length > 1 && sorted[0][1] === sorted[1][1];
+    const winnerLabel = !hasVotes ? '—' : (isTie ? 'Berabere' : sorted[0][0]);
     const blocks = d.blocks || [];
 
     /* Integrity banner */
@@ -1098,9 +1109,9 @@
     document.getElementById('results-kpi').innerHTML = `
       <div class="kpi-card primary"><div class="kpi-accent"></div>
         <div class="kpi-label">Toplam Oy</div><div class="kpi-value">${total}</div></div>
-      <div class="kpi-card ${winner?'success':'warning'}"><div class="kpi-accent"></div>
+      <div class="kpi-card ${hasVotes && !isTie ? 'success' : 'warning'}"><div class="kpi-accent"></div>
         <div class="kpi-label">Kazanan</div>
-        <div class="kpi-value" style="font-size:16px;margin-top:4px;">${winner ? esc(winner[0]) : '—'}</div></div>
+        <div class="kpi-value" style="font-size:16px;margin-top:4px;">${esc(winnerLabel)}</div></div>
       <div class="kpi-card primary"><div class="kpi-accent"></div>
         <div class="kpi-label">Blok Sayısı</div><div class="kpi-value">${blocks.length}</div></div>
       <div class="kpi-card ${intact?'success':'error'}"><div class="kpi-accent"></div>
@@ -1129,7 +1140,7 @@
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span> Doğrulanıyor…';
     try {
-      const d = await api('/api/results');
+      const d = await api('/api/integrity');
       if (!d) return;
       renderIntegrity(d);
       document.getElementById('integrity-body').style.display = 'block';
@@ -1142,7 +1153,8 @@
   }
 
   function renderIntegrity(d) {
-    const intact = d.chainIntegrity?.valid;
+    const integrity = d.chainIntegrity || d;
+    const intact = integrity?.valid;
     const blocks = d.blocks || [];
 
     document.getElementById('integrity-ib').innerHTML = `
@@ -1150,14 +1162,14 @@
         <div class="ib-icon">${intact?'🔒':'🔓'}</div>
         <div style="flex:1;">
           <div class="ib-title">${intact ? 'Zincir Bütün' : '⚠ Zincir Kırılmış!'}</div>
-          <div class="ib-sub">${esc(d.chainIntegrity?.details||'')}${
-            d.chainIntegrity?.brokenAt ? ' — Kırık Blok: #' + d.chainIntegrity.brokenAt : ''
+          <div class="ib-sub">${esc(integrity?.details||'')}${
+            integrity?.brokenAt ? ' — Kırık Blok: #' + integrity.brokenAt : ''
           }</div>
         </div>
         <span class="chip ${intact?'success':'error'}"><span class="chip-dot"></span>${intact?'BÜTÜN':'KIRIK'}</span>
       </div>`;
 
-    document.getElementById('integrity-chain').innerHTML = renderBlocks(blocks, d.chainIntegrity, true);
+    document.getElementById('integrity-chain').innerHTML = renderBlocks(blocks, integrity, true);
   }
 
   /* ── Block renderer ──────────────────────────────── */
@@ -1169,8 +1181,8 @@
       const ph = fullHash ? (b.prev_hash||'') : (b.prev_hash||'').slice(0,24) + '…';
       const ch = fullHash ? (b.current_hash||'') : (b.current_hash||'').slice(0,24) + '…';
       return `
-        <div class="block-item ${broken?'broken':''}" id="block-${b.id}">
-          <div class="block-header" onclick="toggleBlock(${b.id})">
+        <div class="block-item ${broken?'broken':''}">
+          <div class="block-header" onclick="this.parentElement.classList.toggle('expanded')">
             <div class="block-id">${b.id}</div>
             <div class="block-header-info">
               <div class="block-header-title">${broken ? '⚠ Hash Uyuşmazlığı' : (b.decryptedVote ? 'Oy: ' + esc(b.decryptedVote) : 'Blok #' + b.id)}</div>
@@ -1190,14 +1202,11 @@
     }).join('');
   }
 
-  function toggleBlock(id) {
-    document.getElementById('block-' + id)?.classList.toggle('expanded');
-  }
-
   /* ══════════════════════════════════════════════════════
    * AUDIT LOG
    * ══════════════════════════════════════════════════════ */
   async function loadAudit(raw, btn) {
+    lastAuditRaw = raw;
     btn.disabled = true;
     const orig = btn.innerHTML;
     btn.innerHTML = '<span class="spinner' + (raw ? ' dark' : '') + '"></span> Yükleniyor…';
@@ -1232,8 +1241,12 @@
             <th>Blok ID</th><th>Anonim Token</th><th>Zaman Damgası</th><th>Hash (ilk 16)</th><th>Durum</th>
           </tr></thead>
           <tbody style="font-family:var(--font-mono);">
-          ${entries.map(e => `<tr>
-            <td style="color:var(--md-primary);font-weight:700;">#${esc(String(e.blockId||e.error||'?'))}</td>
+          ${entries.map(e => e.error ? `<tr>
+            <td style="color:var(--md-error);font-weight:700;">—</td>
+            <td colspan="3" style="color:var(--md-error);">${esc(e.error)}</td>
+            <td><span class="chip error"><span class="chip-dot"></span>BOZUK</span></td>
+          </tr>` : `<tr>
+            <td style="color:var(--md-primary);font-weight:700;">#${esc(String(e.blockId||'?'))}</td>
             <td style="opacity:0.7;">${esc((e.anonymousToken||'').slice(0,18))}…</td>
             <td style="font-size:12px;">${esc(e.timestamp||'')}</td>
             <td><span class="hash-pill">${esc((e.currentHash||'').slice(0,16))}</span></td>
@@ -1259,8 +1272,7 @@
     if (!confirm('Çıkış yapmak istediğinizden emin misiniz?')) return;
     fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' })
       .finally(() => {
-        localStorage.removeItem('admin_token');
-        window.location.href = '/admin/login';
+        window.location.href = '/login';
       });
   }
 

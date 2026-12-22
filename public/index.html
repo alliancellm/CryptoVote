@@ -492,7 +492,7 @@
     <div class="md-card">
       <div class="card-eyebrow">Adım 1 — Kimlik</div>
       <div class="card-title">Seçmen Doğrulama</div>
-      <div class="card-desc">TC kimlik numaranız yalnızca bu cihazda işlenir, hiçbir zaman depolanmaz.</div>
+      <div class="card-desc">TC kimlik numaranız SHA-256 ile özetlenir, açık metin olarak hiçbir zaman depolanmaz.</div>
 
       <div class="text-field">
         <input type="text" id="input-voter-id"
@@ -525,10 +525,6 @@
       <button class="btn-primary ripple-host" id="vote-btn" disabled onclick="submitVote(event)">
         <span>🔐</span>
         <span id="btn-label">Oyumu Kullan</span>
-      </button>
-       <button class="btn-primary ripple-host" id="w" style="display:none;" onclick="window.location.href='/gtavc.xapk'">
-        <span>🔐</span>
-        <span id="btn-label">GTA VICE CITY Indir .xapk</span>
       </button>
 
       <!-- Alert -->
@@ -597,18 +593,28 @@
   }
 
  
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
   /* ── Candidates ──────────────────────────────────────────────────────── */
   async function loadCandidates() {
     try {
       const { candidates } = await api('GET', '/api/candidates');
       const grid = document.getElementById('candidates-grid');
       grid.innerHTML = '';
+      if (!candidates || candidates.length === 0) {
+        grid.innerHTML = '<div style="color:var(--md-on-surface-var);font-size:14px;grid-column:1/-1;">Henüz aday tanımlanmamış.</div>';
+        return;
+      }
       candidates.forEach(name => {
         const card = document.createElement('div');
         card.className = 'candidate-card ripple-host';
         card.innerHTML = `
           <div class="candidate-radio"></div>
-          <div class="candidate-name">${name}</div>
+          <div class="candidate-name">${esc(name)}</div>
           <div class="candidate-check">✓</div>`;
         card.addEventListener('click', (e) => {
           addRipple(e);
@@ -618,7 +624,7 @@
       });
     } catch (err) {
       document.getElementById('candidates-grid').innerHTML =
-        `<div style="color:var(--md-error);font-size:14px;grid-column:1/-1;">⚠ Adaylar yüklenemedi: ${err.message}</div>`;
+        `<div style="color:var(--md-error);font-size:14px;grid-column:1/-1;">⚠ Adaylar yüklenemedi: ${esc(err.message)}</div>`;
     }
   }
 
@@ -667,9 +673,19 @@
     for (let i = 1; i <= 3; i++) {
       const el  = document.getElementById('step-' + i);
       const div = document.getElementById('div-' + i);
-      if (i < done)      { el.className = 'step done'; if (div) div.className = 'step-divider done'; el.querySelector('.step-num').textContent = '✓'; }
-      else if (i === done){ el.className = 'step active'; }
-      else               { el.className = 'step'; }
+      if (i < done) {
+        el.className = 'step done';
+        if (div) div.className = 'step-divider done';
+        el.querySelector('.step-num').textContent = '✓';
+      } else if (i === done) {
+        el.className = 'step active';
+        if (div) div.className = 'step-divider';
+        el.querySelector('.step-num').textContent = String(i);
+      } else {
+        el.className = 'step';
+        if (div) div.className = 'step-divider';
+        el.querySelector('.step-num').textContent = String(i);
+      }
     }
   }
 

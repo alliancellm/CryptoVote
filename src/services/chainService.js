@@ -20,7 +20,16 @@ const { verifyChain, decryptVote } = require('../crypto/cryptoUtils');
 const runIntegrityCheck = async () => {
   const blocks = await getAllBlocks();
   const result = verifyChain(blocks);
-  return { ...result, totalBlocks: blocks.length };
+  return {
+    ...result,
+    totalBlocks: blocks.length,
+    blocks     : blocks.map(({ id, timestamp, prev_hash, current_hash }) => ({
+      id,
+      timestamp,
+      prev_hash,
+      current_hash,
+    })),
+  };
 };
 
 /**
@@ -35,7 +44,10 @@ const tallyResults = async () => {
   const blocks    = await getAllBlocks();
   const integrity = verifyChain(blocks);
 
-  const candidates = (process.env.CANDIDATES || '').split(',').map(c => c.trim());
+  const candidates = (process.env.CANDIDATES || '')
+    .split(',')
+    .map(c => c.trim())
+    .filter(Boolean);
   const tally      = {};
   candidates.forEach(c => { tally[c] = 0; });
 
@@ -47,7 +59,7 @@ const tallyResults = async () => {
 
     try {
       decryptedVote = decryptVote(block.encrypted_vote);
-      if (tally.hasOwnProperty(decryptedVote)) {
+      if (Object.prototype.hasOwnProperty.call(tally, decryptedVote)) {
         tally[decryptedVote]++;
       } else {
         tally['Bilinmeyen'] = (tally['Bilinmeyen'] || 0) + 1;

@@ -18,7 +18,7 @@
 
 'use strict';
 
-const { dbRun, dbGet, getLastBlockHash } = require('../database/db');
+const { dbRun, dbGet, withTransaction, getLastBlockHash } = require('../database/db');
 const {
   hashVoterId, deriveAnonymousToken,
   encryptVote, computeBlockHash,
@@ -35,7 +35,10 @@ const auditService = require('./auditService');
 const castVote = async (rawVoterId, candidate) => {
 
   // ── 1. Aday doğrulama ────────────────────────────────────────────────────
-  const allowed = (process.env.CANDIDATES || '').split(',').map(c => c.trim());
+  const allowed = (process.env.CANDIDATES || '')
+    .split(',')
+    .map(c => c.trim())
+    .filter(Boolean);
   if (!allowed.includes(candidate)) {
     const err = new Error(`Geçersiz aday: "${candidate}"`);
     err.statusCode = 400;
@@ -46,10 +49,8 @@ const castVote = async (rawVoterId, candidate) => {
   const voterHash      = hashVoterId(rawVoterId);
   const anonymousToken = deriveAnonymousToken(rawVoterId);  // DÖÇ 1
 
-  // ── 3. Transaksiyonu başlat ───────────────────────────────────────────────
-  await dbRun('BEGIN IMMEDIATE');
-
-  try {
+  // ── 3. Seri transaksiyon içinde oy kaydı ──────────────────────────────────
+  const txResult = await withTransaction(async () => {
     // 4a. Seçmen kaydını bul
     let voter = await dbGet(
       'SELECT id, has_voted FROM voters WHERE voter_hash = ?',
@@ -79,7 +80,6 @@ const castVote = async (rawVoterId, candidate) => {
     const encryptedVote = encryptVote(candidate);
 
     // 6. Zincir bağlantısı — önceki hash'i al, mevcut hash'i hesapla (Hafta 14 — DÖÇ 5)
-    //    getLastBlockHash() kendi içinde SELECT yapar — transaction içindeyken de çalışır
     const prevHash    = await getLastBlockHash();
     const timestamp   = new Date().toISOString();
     const currentHash = computeBlockHash(encryptedVote, prevHash, timestamp);
@@ -96,24 +96,18 @@ const castVote = async (rawVoterId, candidate) => {
       [voterHash]
     );
 
-    // ── Transaksiyonu onayla ─────────────────────────────────────────────
-    await dbRun('COMMIT');
-
-    // 9. AES denetim logu (transaksiyonun dışında — başarısız olsa oy geçerlidir)
-    auditService.appendEntry({
-      blockId      : lastID,
-      anonymousToken,
-      currentHash,
-      timestamp,
-    });
-
     return { blockId: lastID, currentHash, anonymousToken, timestamp };
+  });
 
-  } catch (err) {
-    // Hata durumunda geri al
-    try { await dbRun('ROLLBACK'); } catch (_) { /* görmezden gel */ }
-    throw err;
-  }
+  // 9. AES denetim logu (transaksiyonun dışında — başarısız olsa oy geçerlidir)
+  auditService.appendEntry({
+    blockId      : txResult.blockId,
+    anonymousToken: txResult.anonymousToken,
+    currentHash  : txResult.currentHash,
+    timestamp    : txResult.timestamp,
+  });
+
+  return txResult;
 };
 
 module.exports = { castVote };
