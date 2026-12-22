@@ -129,4 +129,4 @@ npm run verify-chain
 
 ## License
 
-MIT
+This project is licensed under the [GNU General Public License v3.0](LICENSE) (`GPL-3.0`).
